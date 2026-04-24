@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COBIT Inspector</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">COBIT Inspector</p>
+      <h1>Web Dashboard for Extension Data</h1>
+      <p class="lead">Single-page view for Network, Storage, Console, and Raw events. Filter by domain or inspect all domains at once.</p>
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="/download/extension.zip">Download Chrome Extension ZIP</a>
+      <button class="btn" id="clearBtn" type="button">Clear Events</button>
+    </div>
+  </header>
+
+  <section class="install">
+    <h2>How to Add Extension in Chrome</h2>
+    <ol>
+      <li>Download the ZIP file using the button above.</li>
+      <li>Extract ZIP to a folder on your computer.</li>
+      <li>Open Chrome and go to chrome://extensions.</li>
+      <li>Enable Developer mode (top-right).</li>
+      <li>Click Load unpacked and select the extracted folder.</li>
+      <li>Open any website and the extension starts sending events to this dashboard.</li>
+    </ol>
+    <p class="hint">Server endpoint expected by extension: http://127.0.0.1:8971/ingest</p>
+  </section>
+
+  <section class="filters">
+    <label for="domainFilter">Domain</label>
+    <select id="domainFilter">
+      <option value="__all__">All domains</option>
+    </select>
+    <label for="typeFilter">Resource Type</label>
+    <select id="typeFilter">
+      <option value="__all__">All types</option>
+      <option value="xhr">xhr</option>
+      <option value="fetch">fetch</option>
+      <option value="script">script</option>
+      <option value="image">image</option>
+      <option value="stylesheet">stylesheet</option>
+      <option value="document">document</option>
+      <option value="websocket">websocket</option>
+      <option value="other">other</option>
+    </select>
+    <label for="methodFilter">Method</label>
+    <select id="methodFilter">
+      <option value="__all__">All methods</option>
+      <option value="GET">GET</option>
+      <option value="POST">POST</option>
+      <option value="PUT">PUT</option>
+      <option value="PATCH">PATCH</option>
+      <option value="DELETE">DELETE</option>
+      <option value="HEAD">HEAD</option>
+      <option value="OPTIONS">OPTIONS</option>
+    </select>
+    <label for="searchInput">Search</label>
+    <input id="searchInput" placeholder="Search URL, method, status" />
+    <button id="reloadAllBtn" class="btn" type="button">Reload All</button>
+    <div id="lastUpdated" class="last-updated">Last update: waiting...</div>
+    <div id="summary" class="summary">Waiting for events...</div>
+  </section>
+
+  <main class="grid">
+    <section class="card large">
+      <h3>Network <button id="reloadNetworkBtn" class="btn section-btn" type="button">Reload Network</button></h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Domain</th>
+              <th>Method</th>
+              <th>URL</th>
+              <th>Status</th>
+              <th>Type</th>
+              <th>Duration</th>
+            </tr>
+          </thead>
+          <tbody id="networkRows"></tbody>
+        </table>
+      </div>
+      <div class="network-detail-wrap">
+        <h4>Selected Request Backend Response</h4>
+        <pre id="networkDetail">Click a network row to inspect request and backend response details.</pre>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Storage Snapshot</h3>
+      <div class="split">
+        <div>
+          <h4>localStorage <button id="reloadLocalBtn" class="btn section-btn" type="button">Reload Local</button></h4>
+          <div class="scroll short">
+            <table>
+              <thead><tr><th>Key</th><th>Value</th></tr></thead>
+              <tbody id="localRows"></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h4>sessionStorage <button id="reloadSessionBtn" class="btn section-btn" type="button">Reload Session</button></h4>
+          <div class="scroll short">
+            <table>
+              <thead><tr><th>Key</th><th>Value</th></tr></thead>
+              <tbody id="sessionRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Raw Events</h3>
+      <div class="scroll medium">
+        <pre id="rawEvents">No events yet.</pre>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Console <button id="reloadConsoleBtn" class="btn section-btn" type="button">Reload Console</button></h3>
+      <div class="scroll medium">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 90px;">Time</th>
+              <th style="width: 80px;">Level</th>
+              <th>Message</th>
+            </tr>
+          </thead>
+          <tbody id="consoleRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

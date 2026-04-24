@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>MB Inspector</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #121b2f;
+      --panel-2: #1a2741;
+      --text: #dbe7ff;
+      --muted: #9db2d3;
+      --accent: #4fd1c5;
+      --accent-2: #7dd3fc;
+      --danger: #f87171;
+    }
+
+    body {
+      font-family: Segoe UI, Tahoma, sans-serif;
+      width: 460px;
+      background:
+        radial-gradient(circle at top right, rgba(125, 211, 252, 0.2), transparent 40%),
+        radial-gradient(circle at bottom left, rgba(79, 209, 197, 0.16), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      padding: 10px;
+      margin: 0;
+    }
+
+    .header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title {
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: var(--accent-2);
+      font-size: 15px;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .domain-chip {
+      border: 1px solid #385585;
+      background: #101e33;
+      border-radius: 999px;
+      padding: 3px 8px;
+      color: #c5ddff;
+      font-size: 11px;
+      max-width: 220px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .tab-btn {
+      border: 1px solid #2f4267;
+      background: #101a2d;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #1f3b5f, #1a3f44);
+      border-color: #4fb1b7;
+      color: #ebfffe;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .box {
+      background: linear-gradient(180deg, var(--panel), var(--panel-2));
+      padding: 8px;
+      margin-bottom: 8px;
+      border-radius: 6px;
+      max-height: 280px;
+      overflow: auto;
+      border: 1px solid #2a3a5a;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: 260px;
+      border: 1px solid #2c4166;
+      border-radius: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 11px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid #223250;
+      padding: 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #10203a;
+      color: #cfe4ff;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      font-weight: 600;
+    }
+
+    td {
+      color: #e4eeff;
+      word-break: break-word;
+    }
+
+    td.key-cell {
+      width: 34%;
+      color: #d0e1ff;
+    }
+
+    td.value-cell {
+      width: 66%;
+    }
+
+    .value-pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.35;
+      max-height: 170px;
+      overflow: auto;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 12px;
+      padding: 2px 0;
+    }
+
+    .network-controls {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    button.ctrl {
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid #35507c;
+      background: #0e1728;
+      color: var(--text);
+      padding: 0 8px;
+      font-size: 12px;
+    }
+
+    button.sync-btn {
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid #3e5f91;
+      background: #132546;
+      color: #deebff;
+      padding: 0 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    button.danger {
+      border-color: #7f2b36;
+      color: #ffd8d8;
+      background: #30171c;
+      cursor: pointer;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 8px;
+    }
+
+    .api-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .api-request-row {
+      display: grid;
+      grid-template-columns: 92px 1fr 90px;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .api-subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .api-subtab-btn {
+      border: 1px solid #2f4267;
+      background: #0f1a2c;
+      color: var(--text);
+      border-radius: 6px;
+      padding: 5px 8px;
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .api-subtab-btn.active {
+      border-color: #55aab0;
+      background: #12303a;
+      color: #e8ffff;
+    }
+
+    .api-subpanel {
+      display: none;
+      margin-bottom: 8px;
+    }
+
+    .api-subpanel.active {
+      display: block;
+    }
+
+    .api-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .api-input,
+    .api-select,
+    .api-textarea {
+      width: 100%;
+      border: 1px solid #2f4267;
+      background: #0c1626;
+      color: #e8f1ff;
+      border-radius: 6px;
+      font-size: 12px;
+      box-sizing: border-box;
+    }
+
+    .api-input,
+    .api-select {
+      height: 32px;
+      padding: 0 8px;
+    }
+
+    .api-textarea {
+      min-height: 90px;
+      resize: vertical;
+      padding: 8px;
+      line-height: 1.35;
+      font-family: Consolas, monospace;
+    }
+
+    .api-kv-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .api-kv-table th,
+    .api-kv-table td {
+      border-bottom: 1px solid #223250;
+      padding: 4px;
+      font-size: 11px;
+    }
+
+    .api-kv-table input {
+      width: 100%;
+      height: 26px;
+      border: 1px solid #2f4267;
+      background: #0c1626;
+      color: #e8f1ff;
+      border-radius: 4px;
+      padding: 0 6px;
+      font-size: 11px;
+      box-sizing: border-box;
+    }
+
+    .api-kv-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .api-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .api-label {
+      font-size: 11px;
+      color: #b7cae8;
+      min-width: 70px;
+    }
+
+    .api-response-meta {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: #c5d8f7;
+      margin-bottom: 8px;
+    }
+
+    .api-response-meta span {
+      border: 1px solid #2e4770;
+      border-radius: 999px;
+      padding: 2px 8px;
+      background: #10203a;
+    }
+
+    .api-response-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .api-response-tab-btn {
+      border: 1px solid #2f4267;
+      background: #0f1a2c;
+      color: var(--text);
+      border-radius: 6px;
+      padding: 5px 8px;
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .api-response-tab-btn.active {
+      border-color: #55aab0;
+      background: #12303a;
+      color: #e8ffff;
+    }
+
+    .api-response-panel {
+      display: none;
+    }
+
+    .api-response-panel.active {
+      display: block;
+    }
+
+    .api-pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 11px;
+      line-height: 1.35;
+      max-height: 220px;
+      overflow: auto;
+      border: 1px solid #2c4166;
+      border-radius: 6px;
+      background: #0e1930;
+      padding: 8px;
+      font-family: Consolas, monospace;
+    }
+
+    .api-history-list {
+      max-height: 140px;
+      overflow: auto;
+      border: 1px solid #2c4166;
+      border-radius: 6px;
+      background: #0d172a;
+    }
+
+    .api-history-item {
+      border-bottom: 1px solid #203251;
+      padding: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      color: #ddeafe;
+    }
+
+    .api-history-item:last-child {
+      border-bottom: none;
+    }
+
+    .api-history-item:hover {
+      background: #14253f;
+    }
+
+    .api-history-meta {
+      color: #9db2d3;
+      margin-top: 3px;
+      font-size: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="title">MB Inspector</div>
+    <div class="header-actions">
+      <button class="sync-btn" id="reloadSync">Reload Sync</button>
+      <div class="meta" id="status">Live updates: On</div>
+    </div>
+  </div>
+  <div class="domain-chip" id="currentDomain">Domain: loading...</div>
+
+  <div class="toolbar">
+    <button class="tab-btn active" data-panel="localPanel">Local Storage</button>
+    <button class="tab-btn" data-panel="sessionPanel">Session Storage</button>
+    <button class="tab-btn" data-panel="networkPanel">Network Logs</button>
+    <button class="tab-btn" data-panel="apiPanel">API Client</button>
+  </div>
+
+  <div id="localPanel" class="panel active">
+    <div class="hint">Current origin localStorage</div>
+    <div class="box">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Key</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody id="local"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="sessionPanel" class="panel">
+    <div class="hint">Current origin sessionStorage</div>
+    <div class="box">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Key</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody id="session"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="networkPanel" class="panel">
+    <div class="network-controls">
+      <button class="ctrl danger" id="clearLogs">Clear logs</button>
+    </div>
+    <div class="hint">Real-time logs for current domain only</div>
+    <div class="box">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Method</th>
+              <th>URL</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="network"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="apiPanel" class="panel">
+    <div class="hint">Postman-style request builder and response inspector</div>
+    <div class="box api-layout">
+      <div>
+        <div class="api-request-row">
+          <select class="api-select" id="apiMethod">
+            <option>GET</option>
+            <option>POST</option>
+            <option>PUT</option>
+            <option>PATCH</option>
+            <option>DELETE</option>
+            <option>HEAD</option>
+            <option>OPTIONS</option>
+          </select>
+          <input class="api-input" id="apiUrl" placeholder="https://api.example.com/users" />
+          <button class="ctrl" id="apiSendBtn">Send</button>
+        </div>
+
+        <div class="api-subtabs">
+          <button class="api-subtab-btn active" data-api-subpanel="apiParamsPanel">Params</button>
+          <button class="api-subtab-btn" data-api-subpanel="apiHeadersPanel">Headers</button>
+          <button class="api-subtab-btn" data-api-subpanel="apiAuthPanel">Auth</button>
+          <button class="api-subtab-btn" data-api-subpanel="apiBodyPanel">Body</button>
+          <button class="api-subtab-btn" data-api-subpanel="apiToolsPanel">Tools</button>
+        </div>
+
+        <div class="api-subpanel active" id="apiParamsPanel">
+          <table class="api-kv-table">
+            <thead>
+              <tr>
+                <th style="width: 43%">Key</th>
+                <th style="width: 43%">Value</th>
+                <th style="width: 14%">On</th>
+              </tr>
+            </thead>
+            <tbody id="apiParamsTbody"></tbody>
+          </table>
+          <div class="api-kv-actions">
+            <button class="ctrl" id="apiAddParamBtn">Add Param</button>
+          </div>
+        </div>
+
+        <div class="api-subpanel" id="apiHeadersPanel">
+          <table class="api-kv-table">
+            <thead>
+              <tr>
+                <th style="width: 43%">Header</th>
+                <th style="width: 43%">Value</th>
+                <th style="width: 14%">On</th>
+              </tr>
+            </thead>
+            <tbody id="apiHeadersTbody"></tbody>
+          </table>
+          <div class="api-kv-actions">
+            <button class="ctrl" id="apiAddHeaderBtn">Add Header</button>
+          </div>
+        </div>
+
+        <div class="api-subpanel" id="apiAuthPanel">
+          <div class="api-row">
+            <span class="api-label">Type</span>
+            <select class="api-select" id="apiAuthType" style="max-width: 200px;">
+              <option value="none">No Auth</option>
+              <option value="bearer">Bearer Token</option>
+              <option value="basic">Basic Auth</option>
+            </select>
+          </div>
+          <div class="api-grid" id="apiAuthBearerWrap" style="display: none;">
+            <input class="api-input" id="apiBearerToken" placeholder="Bearer token" />
+            <div></div>
+          </div>
+          <div class="api-grid" id="apiAuthBasicWrap" style="display: none;">
+            <input class="api-input" id="apiBasicUser" placeholder="Username" />
+            <input class="api-input" id="apiBasicPass" placeholder="Password" type="password" />
+          </div>
+        </div>
+
+        <div class="api-subpanel" id="apiBodyPanel">
+          <div class="api-row">
+            <span class="api-label">Mode</span>
+            <select class="api-select" id="apiBodyMode" style="max-width: 200px;">
+              <option value="none">none</option>
+              <option value="json">raw (JSON)</option>
+              <option value="text">raw (Text)</option>
+              <option value="form">x-www-form-urlencoded</option>
+            </select>
+          </div>
+          <div id="apiBodyRawWrap">
+            <textarea class="api-textarea" id="apiBodyRaw" placeholder="{&#10;  \"name\": \"value\"&#10;}"></textarea>
+          </div>
+          <div id="apiBodyFormWrap" style="display: none;">
+            <table class="api-kv-table">
+              <thead>
+                <tr>
+                  <th style="width: 43%">Key</th>
+                  <th style="width: 43%">Value</th>
+                  <th style="width: 14%">On</th>
+                </tr>
+              </thead>
+              <tbody id="apiBodyFormTbody"></tbody>
+            </table>
+            <div class="api-kv-actions">
+              <button class="ctrl" id="apiAddBodyFieldBtn">Add Field</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="api-subpanel" id="apiToolsPanel">
+          <div class="api-row">
+            <button class="ctrl" id="apiSavePresetBtn">Save Preset</button>
+            <button class="ctrl" id="apiLoadPresetBtn">Load Preset</button>
+            <button class="ctrl" id="apiClearHistoryBtn">Clear History</button>
+          </div>
+          <textarea class="api-textarea" id="apiCurlInput" placeholder="Paste cURL here and click Import cURL"></textarea>
+          <div class="api-row">
+            <button class="ctrl" id="apiImportCurlBtn">Import cURL</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="api-response-meta">
+          <span id="apiResStatus">Status: -</span>
+          <span id="apiResTime">Time: -</span>
+          <span id="apiResSize">Size: -</span>
+        </div>
+
+        <div class="api-response-tabs">
+          <button class="api-response-tab-btn active" data-api-response-panel="apiResponseBodyPanel">Body</button>
+          <button class="api-response-tab-btn" data-api-response-panel="apiResponseHeadersPanel">Headers</button>
+          <button class="api-response-tab-btn" data-api-response-panel="apiResponseRawPanel">Raw</button>
+          <button class="ctrl" id="apiCopyResponseBtn">Copy</button>
+        </div>
+
+        <div class="api-response-panel active" id="apiResponseBodyPanel">
+          <pre class="api-pre" id="apiResponseBody">No response yet.</pre>
+        </div>
+        <div class="api-response-panel" id="apiResponseHeadersPanel">
+          <pre class="api-pre" id="apiResponseHeaders">No response headers yet.</pre>
+        </div>
+        <div class="api-response-panel" id="apiResponseRawPanel">
+          <pre class="api-pre" id="apiResponseRaw">No raw response yet.</pre>
+        </div>
+      </div>
+
+      <div>
+        <div class="hint">History</div>
+        <div class="api-history-list" id="apiHistoryList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/popup.js"></script>
+</body>
+</html>

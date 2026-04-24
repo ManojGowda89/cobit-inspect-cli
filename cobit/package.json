@@ -1,0 +1,40 @@
+{
+  "name": "@manoj2002/cobit",
+  "version": "1.0.0",
+  "description": "COBIT web inspector CLI and server",
+  "main": "dist/server.js",
+  "bin": {
+    "cobit": "dist/cli.js"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.cjs && node scripts/copy-public.cjs",
+    "start": "npm run build; node dist/cli.js start --foreground",
+    "dev": "npm run build; node dist/cli.js start --foreground",
+    "stop": "node dist/cli.js stop",
+    "status": "node dist/cli.js status",
+    "prepack": "npm run build"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "keywords": [
+    "inspector",
+    "chrome-extension",
+    "network",
+    "storage"
+  ],
+  "author": "Manoj Gowda",
+  "license": "MIT",
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@types/archiver": "^7.0.0",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.15.18",
+    "typescript": "^5.8.3"
+  }
+}
